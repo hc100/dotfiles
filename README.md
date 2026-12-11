@@ -192,11 +192,65 @@ darwin-rebuild build --flake .#hc100-macbook
 sudo /run/current-system/sw/bin/darwin-rebuild switch --flake .#hc100-macbook
 ```
 
-The weekly `Nix update` workflow updates `flake.lock` and opens a PR. Merging a
-PR does not update an installed Mac: pull the changes and run `switch` there.
-Packages in `packages/*.nix` have separate source and dependency hashes; a flake
-update alone does not update their versions. Emacs intentionally tracks a pinned
-mainline snapshot for lolipop, currently Emacs 32 rather than a stable release.
+The weekly `Nix update` workflow runs on Tuesday at 04:00 JST. It updates
+`flake.lock`, verifies the HashiCorp hold, builds the custom CLI packages and both
+Mac configurations, then opens a draft PR. Both full builds also run on manual
+invocations; the old `full_build` toggle is no longer needed. Enable **Allow
+GitHub Actions to create and approve pull requests** in Settings → Actions →
+General if automatic PR creation is restricted. Otherwise the workflow pushes
+the validated branch and provides a manual PR link.
+
+Merging a PR does not update an installed Mac: pull the changes and run `switch`
+there. Packages in `packages/*.nix` have separate source and dependency hashes;
+a flake update alone does not update their versions. Emacs intentionally tracks
+a pinned mainline snapshot for lolipop, currently Emacs 32 rather than a stable
+release.
+
+### Automated checks and notifications
+
+After the automation PR is merged into the default branch:
+
+- `Package checks` validates pull requests, including both full Mac builds and
+  the exact Terraform output. It never activates either machine.
+- Every day at **04:30 JST**, and on manual dispatch, it scans the evaluated Nix
+  derivation graph with vulnix and audits the production npm dependencies of
+  speca-cli and awsp. It includes Nix build dependencies and uses current advisory
+  data without requiring a daily Emacs compilation.
+- It checks all five custom sources: awsp, ccusage, dev-browser, emacs-lolipop and
+  speca-cli. These are **update notifications**; source/hash changes still require
+  a reviewed update PR. Recent releases are shown with a seven-day wait policy;
+  emergency fixes can be reviewed immediately. There is no automatic merge.
+- Findings update one `Package security findings` issue; custom versions update
+  one `Custom package updates` issue. Unchanged findings do not create comments
+  or new issues. A clean complete check closes the relevant issue. Scanner and
+  source failures stay visible and fail the workflow.
+- Full JSON reports and scanner logs are available as the `package-security`
+  Actions artifact for 14 days. Actions summaries show both security findings and
+  update candidates. Use GitHub notification settings to receive failed-workflow
+  notifications, and subscribe to the tracking issues for finding changes.
+
+Run the same checks locally without publishing issues:
+
+```sh
+node scripts/check-hashicorp-hold.mjs
+node --test scripts/package-status.test.mjs
+SECURITY_REPORT_DIR=/tmp/dotfiles-security node scripts/audit-packages.mjs
+UPDATE_REPORT_PATH=/tmp/dotfiles-security/updates.json node scripts/check-nix-package-updates.mjs
+SECURITY_REPORT_DIR=/tmp/dotfiles-security node scripts/report-package-status.mjs
+```
+
+Keep the weekly updater as the sole flake-lock updater instead of adding
+Dependabot or Renovate for the same lock. GitHub Dependabot alerts and security
+updates were already enabled when this automation was prepared. They do not
+replace Nix scanning or the explicit npm audits for custom-named lockfiles.
+
+NVD name/version matching is heuristic: candidates can refer to unrelated
+products, other platforms, build-only tools or already-patched packages. Review
+advisories and nixpkgs patches before making changes. The scan covers the
+repository configuration, not proof that every Mac has applied it. GUI apps,
+project-local Terraform providers, and dependencies embedded in native binaries
+need separate review. Future HashiCorp additions require an explicit review of
+the update hold as well.
 
 ### HashiCorp update hold
 
@@ -226,14 +280,16 @@ Use the actual outdated list on each Mac. Avoid a blanket `brew upgrade` during
 the HashiCorp hold, since it could update packages outside this repository's
 allowlist. Application self-updaters are separate from this configuration.
 
-### Known upstream dependency finding
+### Known upstream dependency findings
 
 The speca-cli 0.9.2 production dependency tree still requires Zod 3, which is
 flagged by npm audit for [GHSA-mrhx-c7xc-m3w5](https://github.com/advisories/GHSA-mrhx-c7xc-m3w5).
 The reported fix requires Zod 4, outside upstream's declared version range.
 Do not force a major dependency replacement without upstream compatibility work.
 Updating to the latest application release does not imply a clean vulnerability
-report. The native dev-browser and ccusage binaries also embed dependencies that
+report. The unchanged awsp 0.2.0 source also has npm audit findings (including
+critical/high) with no newer upstream source available. Review or replace it
+separately rather than treating a current version as secure. The native dev-browser and ccusage binaries also embed dependencies that
 are not covered by auditing this repository's npm lockfiles.
 
 ## SSH Config
