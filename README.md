@@ -179,6 +179,63 @@ nix develop
 direnv allow
 ```
 
+## Package updates
+
+Update the flake inputs, validate, and build before applying on each Mac:
+
+```sh
+nix flake update
+nix flake check
+nix build .#awsp .#ccusage .#dev-browser .#speca-cli
+# Select hc100-macbook or work-macbook for the destination Mac.
+darwin-rebuild build --flake .#hc100-macbook
+sudo /run/current-system/sw/bin/darwin-rebuild switch --flake .#hc100-macbook
+```
+
+The weekly `Nix update` workflow updates `flake.lock` and opens a PR. Merging a
+PR does not update an installed Mac: pull the changes and run `switch` there.
+Packages in `packages/*.nix` have separate source and dependency hashes; a flake
+update alone does not update their versions. Emacs intentionally tracks a pinned
+mainline snapshot for lolipop, currently Emacs 32 rather than a stable release.
+
+### HashiCorp update hold
+
+Terraform stays at **1.15.0**, using the complete package definition from
+`nixpkgs-hashicorp` at `15f4ee454b1dce334612fa6843b3e05cf546efab`.
+Do not update this input or add automatic updates for HashiCorp products until
+explicitly approved. This preserves the previous Terraform output and dependencies
+while allowing other Nix packages to update.
+
+Reason: [HashiCorp incident report](https://www.aikido.dev/blog/stolen-hashicorp-release-keys-users-at-risk).
+Terraform providers belong to each project's `.terraform.lock.hcl`; this dotfiles
+repository does not manage those locks. Keep their existing versions and avoid
+`terraform init -upgrade` during the hold.
+
+### Homebrew applications
+
+Homebrew cask versions are not locked by `flake.lock` (custom tap revisions are).
+Activation deliberately leaves automatic updates and upgrades disabled. Review
+and update only the managed casks when desired, for example:
+
+```sh
+HOMEBREW_NO_AUTO_UPDATE=1 brew outdated --cask
+HOMEBREW_NO_AUTO_UPDATE=1 brew upgrade --cask hyperkey rar slack
+```
+
+Use the actual outdated list on each Mac. Avoid a blanket `brew upgrade` during
+the HashiCorp hold, since it could update packages outside this repository's
+allowlist. Application self-updaters are separate from this configuration.
+
+### Known upstream dependency finding
+
+The speca-cli 0.9.2 production dependency tree still requires Zod 3, which is
+flagged by npm audit for [GHSA-mrhx-c7xc-m3w5](https://github.com/advisories/GHSA-mrhx-c7xc-m3w5).
+The reported fix requires Zod 4, outside upstream's declared version range.
+Do not force a major dependency replacement without upstream compatibility work.
+Updating to the latest application release does not imply a clean vulnerability
+report. The native dev-browser and ccusage binaries also embed dependencies that
+are not covered by auditing this repository's npm lockfiles.
+
 ## SSH Config
 
 `~/.ssh/config` is not managed by Home Manager because it can contain customer
