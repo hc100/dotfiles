@@ -5,18 +5,18 @@
 
 buildNpmPackage rec {
   pname = "speca-cli";
-  version = "0.9.0";
+  version = "0.9.2";
 
   src = fetchurl {
     url = "https://registry.npmjs.org/speca-cli/-/speca-cli-${version}.tgz";
-    hash = "sha256-ESOERWrJEBUv+rMvk+zQyI7A0lG4KCpID+OfzOodZUU=";
+    hash = "sha256-Kz/OINfFp6xdrDMWJze4Pf1ySymF8gTRo7iPTCmkf84=";
   };
 
   postPatch = ''
     cp ${./speca-cli-package-lock.json} package-lock.json
   '';
 
-  npmDepsHash = "sha256-lNK/98viy15rl3IvXR8DRuT0dmthfi9aRPdTeJxbEYE=";
+  npmDepsHash = "sha256-/XdriNJldZvFHEkJUiS8bGz4qyHzX0tVtI5LN/mU8UU=";
 
   npmFlags = [ "--ignore-scripts" ];
 
