@@ -18,7 +18,14 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    nix-homebrew.url = "git+https://github.com/zhaofengli/nix-homebrew";
+    nix-homebrew = {
+      url = "git+https://github.com/zhaofengli/nix-homebrew";
+      # Keep a current Homebrew release; 7.0.4 cannot parse `zap :not_required`.
+      inputs.brew-src = {
+        url = "github:Homebrew/brew/7.0.20";
+        flake = false;
+      };
+    };
 
     xykong-tap = {
       url = "github:xykong/homebrew-tap";
