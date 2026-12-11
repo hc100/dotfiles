@@ -4,12 +4,6 @@ on:
   schedule:
     - cron: "0 19 * * 1"
   workflow_dispatch:
-    inputs:
-      full_build:
-        description: "Build the work-macbook darwin system after updating"
-        required: false
-        default: false
-        type: boolean
 
 permissions:
   contents: write
@@ -22,6 +16,7 @@ concurrency:
 jobs:
   update:
     runs-on: macos-15
+    timeout-minutes: 90
 
     steps:
       - name: Checkout
@@ -44,15 +39,19 @@ jobs:
       - name: Update flake lock
         run: nix flake update
 
+      - name: Verify HashiCorp hold
+        run: node scripts/check-hashicorp-hold.mjs
+
       - name: Check flake
         run: nix flake check
 
       - name: Build pinned packages
-        run: nix build .#awsp .#dev-browser .#speca-cli
+        run: nix build .#awsp .#ccusage .#dev-browser .#speca-cli --no-link
 
-      - name: Build work-macbook system
-        if: ${{ github.event_name == 'workflow_dispatch' && inputs.full_build }}
-        run: nix build .#darwinConfigurations.work-macbook.system
+      # PRs made with GITHUB_TOKEN do not trigger pull_request workflows;
+      # validate the complete update here before pushing it.
+      - name: Build both Mac configurations
+        run: nix build .#darwinConfigurations.hc100-macbook.system .#darwinConfigurations.work-macbook.system --no-link
 
       - name: Create flake update PR
         env:
@@ -79,9 +78,9 @@ jobs:
 
           Validation:
           - `nix flake check`
-
-          For manual runs with `full_build=true`, the workflow also builds:
-          - `nix build .#darwinConfigurations.work-macbook.system`
+          - HashiCorp hold verified (Terraform output unchanged)
+          - Custom CLI packages built, including ccusage
+          - Both Mac configurations built without activation
           BODY
           )"
 
@@ -91,6 +90,7 @@ jobs:
               --body "$body"
           else
             if output="$(gh pr create \
+              --draft \
               --base main \
               --head "$BRANCH_NAME" \
               --title "Update flake lock" \
