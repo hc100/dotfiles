@@ -33,9 +33,9 @@
   programs.zsh.enable = true;
 
   # eMudhra 中間CA秘密鍵漏洩（2026-10）への対処。nixpkgs の CA バンドルから上位ルートを除外する
+  # emSign ECC Root CA - G3 は nss 3.131.1 で上流から削除済み（残すと「blocklist にあるが存在しない」でビルドが失敗する）。
   security.pki.caCertificateBlacklist = [
     "Comodo AAA Services root"
-    "emSign ECC Root CA - G3"
   ];
 
   security.pam.services.sudo_local = {
