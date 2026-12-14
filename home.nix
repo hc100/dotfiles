@@ -65,7 +65,7 @@
       pkgconf
       qpdf
       ripgrep
-      silver-searcher
+      silver-searcher-ng
       (pkgs.callPackage ./packages/speca-cli.nix { })
       tbls
       texinfo
