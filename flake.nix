@@ -4,14 +4,14 @@
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
 
-    # gh event listen（gh 2.105.0 以降）を使うため、gh だけ新しい nixpkgs から取得する。
-    # メインの nixpkgs は据え置き、この input は gh の上書き専用。
-    # gh 2.108.0 を含む nixos-unstable チャネルのコミット（2026-12-28 時点）に rev 固定する。
-    nixpkgs-gh.url = "github:NixOS/nixpkgs/08188e72276848880a783b2a36619fe3766f3173";
+    # Freeze HashiCorp packages at the pre-update revision until explicitly reviewed.
+    # https://www.aikido.dev/blog/stolen-hashicorp-release-keys-users-at-risk
+    nixpkgs-hashicorp.url = "github:NixOS/nixpkgs/15f4ee454b1dce334612fa6843b3e05cf546efab";
 
-    # eMudhra 中間CA漏洩の修正を含む go 1.26.10 を使うため、go だけ master コミットに rev 固定する。
-    # nixos-unstable チャネルに修正版が入ったらこの input と overlay を削除する。
-    nixpkgs-go.url = "github:NixOS/nixpkgs/f90fe9c8e5f774238c31a0241d3b2d84273e9d76";
+    # gh だけ新しい nixpkgs から取得する（gh event listen は gh 2.105.0 以降）。
+    # メインの nixpkgs の gh は 2.106.1 だが、より新しい 2.108.0 を使うためこの input を残す。
+    # メインの nixpkgs の gh が 2.108.0 以上になったらこの input と overlay を削除する。
+    nixpkgs-gh.url = "github:NixOS/nixpkgs/08188e72276848880a783b2a36619fe3766f3173";
 
     home-manager = {
       url = "github:nix-community/home-manager";
@@ -25,9 +25,9 @@
 
     nix-homebrew = {
       url = "git+https://github.com/zhaofengli/nix-homebrew";
-      # 7.0.4 は cask の `zap :not_required` を解釈できないため上書き
+      # Keep a current Homebrew release; 7.0.4 cannot parse `zap :not_required`.
       inputs.brew-src = {
-        url = "github:Homebrew/brew/7.0.11";
+        url = "github:Homebrew/brew/7.0.20";
         flake = false;
       };
     };
@@ -48,8 +48,8 @@
     inputs@{
       self,
       nixpkgs,
+      nixpkgs-hashicorp,
       nixpkgs-gh,
-      nixpkgs-go,
       home-manager,
       nix-darwin,
       nix-homebrew,
@@ -82,13 +82,16 @@
             {
               users.users.${username}.home = "/Users/${username}";
 
-              # gh のみ新しい nixpkgs（nixpkgs-gh）へ差し替える overlay。
-              # home-manager.useGlobalPkgs = true のため home.nix の pkgs.gh もこれを参照する。
+              # Import the old package set as a whole to preserve Terraform's
+              # source, dependencies and output, even when the main nixpkgs updates.
+              # gh は nixpkgs-gh へ差し替える（home-manager.useGlobalPkgs = true のため home.nix の pkgs.gh も同じ）。
               nixpkgs.overlays = [
                 (final: prev: {
                   gh = nixpkgs-gh.legacyPackages.${system}.gh;
-                  # go を上書きすると Go 製パッケージが全てソースビルドになるため別名で追加する
-                  go-pinned = nixpkgs-go.legacyPackages.${system}.go;
+                  terraform = (import nixpkgs-hashicorp {
+                    inherit system;
+                    config.allowUnfreePredicate = pkg: nixpkgs.lib.getName pkg == "terraform";
+                  }).terraform;
                 })
               ];
 

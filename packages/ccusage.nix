@@ -9,11 +9,11 @@
 # ネイティブバイナリだけを直接取得して配置する。
 stdenvNoCC.mkDerivation rec {
   pname = "ccusage";
-  version = "20.0.20";
+  version = "20.1.3";
 
   src = fetchurl {
     url = "https://registry.npmjs.org/@ccusage/ccusage-darwin-arm64/-/ccusage-darwin-arm64-${version}.tgz";
-    hash = "sha256-rSdimkXgo+ResWcIDbCq11RQgBNNpoSbbqd0s+1omeE=";
+    hash = "sha256-nh/4c/G4dWCZEMx6L1RTe3Zz8WAp786Yff8tYzmpAwg=";
   };
 
   dontBuild = true;

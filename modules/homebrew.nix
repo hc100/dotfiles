@@ -34,5 +34,4 @@
       "xykong/tap/flux-markdown"
     ];
   };
-
 }

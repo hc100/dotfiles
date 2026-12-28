@@ -53,7 +53,7 @@
       git
       git-lfs
       gnupg
-      go-pinned
+      go
       golangci-lint
       imagemagick
       jq
