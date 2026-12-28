@@ -4,10 +4,10 @@
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
 
-    # gh の --attach フラグ（gh 2.99.0 以降）を使うため、gh だけ新しい nixpkgs から取得する。
+    # gh event listen（gh 2.105.0 以降）を使うため、gh だけ新しい nixpkgs から取得する。
     # メインの nixpkgs は据え置き、この input は gh の上書き専用。
-    # nixos-unstable チャネルはまだ gh 2.98.0 のため、gh 2.99.0 を含む master コミットに rev 固定する。
-    nixpkgs-gh.url = "github:NixOS/nixpkgs/583e985cf51f566151e5bc99305070a0f819c15a";
+    # gh 2.108.0 を含む nixos-unstable チャネルのコミット（2026-12-28 時点）に rev 固定する。
+    nixpkgs-gh.url = "github:NixOS/nixpkgs/08188e72276848880a783b2a36619fe3766f3173";
 
     # eMudhra 中間CA漏洩の修正を含む go 1.26.10 を使うため、go だけ master コミットに rev 固定する。
     # nixos-unstable チャネルに修正版が入ったらこの input と overlay を削除する。
