@@ -1,0 +1,82 @@
+name: Package checks
+
+on:
+  pull_request:
+  schedule:
+    - cron: "30 19 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: package-checks-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  validate:
+    if: github.event_name == 'pull_request'
+    runs-on: macos-15
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877 # v32.1.0
+        with:
+          extra_nix_config: |
+            experimental-features = nix-command flakes
+      - run: node --test scripts/package-status.test.mjs
+      - run: node scripts/check-hashicorp-hold.mjs
+      - run: nix flake check
+      - run: nix build .#awsp .#ccusage .#dev-browser .#speca-cli --no-link
+      - name: Build both Mac configurations without activation
+        run: nix build .#darwinConfigurations.hc100-macbook.system .#darwinConfigurations.work-macbook.system --no-link
+
+  security:
+    if: github.event_name != 'pull_request'
+    runs-on: macos-15
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877 # v32.1.0
+        with:
+          extra_nix_config: |
+            experimental-features = nix-command flakes
+      - name: Prepare report directory
+        run: |
+          mkdir -p "$RUNNER_TEMP/package-security"
+          echo "SECURITY_REPORT_DIR=$RUNNER_TEMP/package-security" >> "$GITHUB_ENV"
+      - run: node scripts/check-hashicorp-hold.mjs
+      - name: Audit Nix graph and npm runtime dependencies
+        id: audit
+        continue-on-error: true
+        run: node scripts/audit-packages.mjs
+      - name: Check all custom package sources
+        id: updates
+        continue-on-error: true
+        run: node scripts/check-nix-package-updates.mjs
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          UPDATE_REPORT_PATH: ${{ runner.temp }}/package-security/updates.json
+      - name: Report findings and update candidates
+        if: always() && steps.audit.outcome != 'skipped'
+        run: node scripts/report-package-status.mjs --publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - name: Preserve full reports and scanner logs
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: package-security
+          path: ${{ runner.temp }}/package-security
+          retention-days: 14
+          if-no-files-found: error
+      - name: Fail visibly when a scanner or update source is unavailable
+        if: always() && (steps.audit.outcome == 'failure' || steps.updates.outcome == 'failure')
+        run: exit 1

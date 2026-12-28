@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 
-import { appendFileSync, readFileSync } from "node:fs";
+import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
 
 const minAgeDays = Number(process.env.MIN_RELEASE_AGE_DAYS || "7");
 const now = new Date();
@@ -103,6 +103,10 @@ function renderResult(result) {
 async function main() {
   const results = [
     await checkNpmPackage({
+      name: "@ccusage/ccusage-darwin-arm64",
+      nixFile: "packages/ccusage.nix",
+    }),
+    await checkNpmPackage({
       name: "dev-browser",
       nixFile: "packages/dev-browser.nix",
     }),
@@ -117,6 +121,13 @@ async function main() {
       repo: "awsp",
       branch: "master",
     }),
+    await checkGitHubHead({
+      name: "emacs-lolipop",
+      nixFile: "packages/emacs-lolipop.nix",
+      owner: "emacs-mirror",
+      repo: "emacs",
+      branch: "master",
+    }),
   ];
 
   const summary = [
@@ -128,6 +139,10 @@ async function main() {
   ].join("\n");
 
   console.log(summary);
+
+  if (process.env.UPDATE_REPORT_PATH) {
+    writeFileSync(process.env.UPDATE_REPORT_PATH, JSON.stringify(results, null, 2));
+  }
 
   if (process.env.GITHUB_STEP_SUMMARY) {
     appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${summary}\n`);
