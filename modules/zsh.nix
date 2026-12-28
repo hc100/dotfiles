@@ -112,6 +112,13 @@
         ( [[ -r "$HOME/.config/bedrock/env.sh" ]] && . "$HOME/.config/bedrock/env.sh"; command herdr "$@" )
       }
 
+      # herdr（herdr-core）配下のターミナルでは Claude Code を Bedrock 経由にする。
+      # Herdr.app のターミナルは上の herdr() を通らず env が継承されないため、
+      # herdr-core が設定する HC_TERMINAL_SOCKET を条件に読み込む。
+      if [[ -n "$HC_TERMINAL_SOCKET" && -r "$HOME/.config/bedrock/env.sh" ]]; then
+        . "$HOME/.config/bedrock/env.sh"
+      fi
+
       if [ -d "$HOME/.config/composer/vendor/bin" ]; then
         export PATH="$HOME/.config/composer/vendor/bin:$PATH"
       fi

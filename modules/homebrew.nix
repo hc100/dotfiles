@@ -8,7 +8,8 @@
       autoUpdate = false;
       cleanup = "none";
       upgrade = false;
-      # Use the supported nix-darwin setting instead of replacing its activation hook.
+      # Avoid Homebrew's cask JSON API during nix-darwin activation. Homebrew 5.1.7
+      # can fail on empty API macOS dependency entries such as `depends_on macos: {}`.
       extraEnv.HOMEBREW_NO_INSTALL_FROM_API = "1";
     };
 

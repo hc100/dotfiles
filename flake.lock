@@ -91,6 +91,22 @@
         "type": "github"
       }
     },
+    "nixpkgs-gh": {
+      "locked": {
+        "lastModified": 1798271609,
+        "narHash": "sha256-RyqXT19cGiIB62mtaHsO+FqelbvC+LbF0q211xQyCxY=",
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "08188e72276848880a783b2a36619fe3766f3173",
+        "type": "github"
+      },
+      "original": {
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "08188e72276848880a783b2a36619fe3766f3173",
+        "type": "github"
+      }
+    },
     "nixpkgs-hashicorp": {
       "locked": {
         "lastModified": 1777578337,
@@ -113,6 +129,7 @@
         "nix-darwin": "nix-darwin",
         "nix-homebrew": "nix-homebrew",
         "nixpkgs": "nixpkgs",
+        "nixpkgs-gh": "nixpkgs-gh",
         "nixpkgs-hashicorp": "nixpkgs-hashicorp",
         "typewhisper-tap": "typewhisper-tap",
         "xykong-tap": "xykong-tap"
